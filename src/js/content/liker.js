@@ -75,10 +75,15 @@ export default class Liker {
 
     return new Promise((resolve) => {
       const interval = setInterval(() => {
-        const likeButton = document.querySelectorAll(selectors.likeButton)[0];
-        const dislikeButton = document.querySelectorAll(
-          selectors.dislikeButton
-        )[0];
+        // YouTube renders multiple like/dislike buttons (player overlay + main +
+        // responsive copies). Pick the first one that is actually rendered;
+        // clicking a hidden one does not register as a user interaction.
+        const likeButton = Array.from(
+          document.querySelectorAll(selectors.likeButton)
+        ).find((el) => el.offsetParent !== null);
+        const dislikeButton = Array.from(
+          document.querySelectorAll(selectors.dislikeButton)
+        ).find((el) => el.offsetParent !== null);
         // Make sure both buttons exist
         if (likeButton && dislikeButton) {
           // Store buttons
@@ -130,10 +135,12 @@ export default class Liker {
    *                   the current video's channel
    */
   isUserSubscribed() {
-    // Select the sub button
+    // Select the sub button (prefer the visible one; YouTube renders multiple)
     const subscribeButton =
       this.cache.subscribeButton ||
-      document.querySelectorAll(selectors.subscribeButton)[0];
+      Array.from(document.querySelectorAll(selectors.subscribeButton)).find(
+        (el) => el.offsetParent !== null
+      );
 
     // Does the button exist?
     if (!subscribeButton) {
@@ -146,7 +153,8 @@ export default class Liker {
     // Is the button active?
     if (
       subscribeButton.hasAttribute('subscribed') ||
-      subscribeButton.classList.contains('yt-spec-button-shape-next--tonal')
+      subscribeButton.classList.contains('yt-spec-button-shape-next--tonal') ||
+      subscribeButton.classList.contains('ytSpecButtonShapeNextTonal')
     ) {
       return true;
     }

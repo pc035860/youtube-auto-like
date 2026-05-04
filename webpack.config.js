@@ -1,10 +1,22 @@
 const path = require('path');
-const RunChromeExtension = require('webpack-run-chrome-extension');
 const { CleanWebpackPlugin } = require('clean-webpack-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 const ZipWebpackPlugin = require('zip-webpack-plugin');
 
 const IS_PROD = process.env.NODE_ENV === 'production';
+
+// Dev-only auto-reload plugin. Loaded lazily so a missing/broken dev dep
+// doesn't break production builds.
+let RunChromeExtension = null;
+if (!IS_PROD) {
+  try {
+    RunChromeExtension = require('webpack-run-chrome-extension');
+  } catch (e) {
+    console.warn(
+      '[webpack] webpack-run-chrome-extension not available; dev auto-reload disabled.'
+    );
+  }
+}
 const paths = {
   build: path.resolve(__dirname, 'dist'),
   src: path.resolve(__dirname, 'src'),
@@ -44,6 +56,7 @@ module.exports = {
         filename: 'release.zip',
       }),
     !IS_PROD &&
+      RunChromeExtension &&
       new RunChromeExtension({
         extensionPath: paths.build,
         startingUrl: 'https://youtube.com',
